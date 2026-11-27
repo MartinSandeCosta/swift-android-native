@@ -52,24 +52,44 @@ import OSLog
 #elseif os(Android)
 import AndroidLogging
 #endif
-    
+
 let logger = Logger(subsystem: "Subsystem", category: "Category")
 
-logger.info("Hello Android logcat!")
+let statusCode = 503
+let userID = "user-123"
+logger.debug("HTTP status \(statusCode)")
+logger.log("Request failed for user \(userID, privacy: .private)")
 ```
+
+Interpolated values follow Darwin's default privacy on Android too. Values whose type conforms to
+`BinaryInteger` or `BinaryFloatingPoint`, and `Bool` values, are shown. Everything else, including
+strings, optionals and values of other numeric types such as `Decimal`, appears as `<private>`.
+Use `privacy: .public` to show a value, or `.private` or `.sensitive` to hide it.
+
+As Xcode's console does on Darwin, debuggable builds (`android:debuggable="true"`, such as
+Android Studio's default debug variant) write `.auto` and `.private` values as-is. `.sensitive`
+values stay redacted, and release builds redact both.
+
+Interpolated values are evaluated when the logging call runs, like any other argument. They are
+formatted only when they are shown or hashed, and on Android 11 and later only when liblog would
+write the message at its level, for example after `adb shell setprop log.tag W` raises the
+minimum level to warnings.
 
 ### Viewing Logs
 
 Android log messages for connected devices and emulators
 can be viewed from the Terminal using the
 [`adb logcat`](https://developer.android.com/tools/logcat) command.
-For example, to view only the log message in the example above, you can run:
+To view the debug and info messages from the example above in a release build, run:
 
 ```
-$ adb logcat '*:S' 'Subsystem/Category:I'
+$ adb logcat -v tag '*:S' 'Subsystem/Category:D'
 
-10-27 15:53:12.768 22599 22664 I Subsystem/Category: Hello Android logcat!
+D/Subsystem/Category: HTTP status 503
+I/Subsystem/Category: Request failed for user <private>
 ```
+
+A debuggable build writes `Request failed for user user-123` instead.
 
 [Android Studio](https://developer.android.com/studio/debug/logcat) provides the ability to
  graphically view and filter log messages, as do most other Android IDEs.
@@ -80,11 +100,17 @@ $ adb logcat '*:S' 'Subsystem/Category:I'
 
 The `Logger` functions will forward messages to the NDK
 [__android_log_write](https://developer.android.com/ndk/reference/group/logging#group___logging_1ga32a7173b092ec978b50490bd12ee523b)
-function.
+function, or to `__android_log_write_log_message` on Android 11 and later, after checking the level
+with `__android_log_is_loggable`.
 
 ### Limitations
 
-- `OSLogMessage` is simply a typealias to `Swift.String`, and does not implement any of the [redaction features](https://developer.apple.com/documentation/os/logging/generating_log_messages_from_your_code#3665948) of the Darwin version.
+- Redaction happens before the message reaches Logcat, so `<private>` values written by a release build cannot be recovered later, as they can with Darwin's [unified logging](https://developer.apple.com/documentation/os/logging/generating_log_messages_from_your_code#3665948).
+- Whether a build is debuggable is read from its `ApplicationInfo` through JNI. On Android 10 and 11, where native code cannot reach the Java VM, or in a process without one, a dumpable process on a user build counts as debuggable instead. That includes release builds that declare `<profileable android:shell="true">`, and excludes debug builds on userdebug or eng devices.
+- Hash masks use a different hash function than Darwin, so the same value hashes differently on each platform.
+- The `format:`, `align:` and `attributes:` interpolation arguments are not supported.
+- `OSLogMessage` is a typealias to `String`, as in earlier versions. `Logger` methods accept a `String` or `OSLogMessage` value and write it as-is. Darwin rejects these calls.
+- Interpolations that Darwin rejects at compile time, such as optionals or values of type `Any`, compile on Android and follow `.auto` privacy.
 
 
 # AndroidContext

@@ -32,3 +32,7 @@
 #include <pthread.h>
 #include <sched.h>
 #include <unistd.h>
+
+// needed for AndroidLogging
+/// Whether the app was built with `android:debuggable="true"`. Returns 1 or 0.
+int swift_android_is_debuggable(void);
