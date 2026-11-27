@@ -140,6 +140,60 @@ public struct Logger: @unchecked Sendable {
     #endif
 }
 
+// Preserve the existing String APIs and their interpolation behavior. These overloads
+// handle messages with explicit privacy or an AndroidLogMessage type.
+extension Logger {
+    @_disfavoredOverload
+    public func log(_ message: AndroidLogMessage) {
+        log(message.text)
+    }
+
+    @_disfavoredOverload
+    public func trace(_ message: AndroidLogMessage) {
+        trace(message.text)
+    }
+
+    @_disfavoredOverload
+    public func debug(_ message: AndroidLogMessage) {
+        debug(message.text)
+    }
+
+    @_disfavoredOverload
+    public func info(_ message: AndroidLogMessage) {
+        info(message.text)
+    }
+
+    @_disfavoredOverload
+    public func notice(_ message: AndroidLogMessage) {
+        notice(message.text)
+    }
+
+    @_disfavoredOverload
+    public func warning(_ message: AndroidLogMessage) {
+        warning(message.text)
+    }
+
+    @_disfavoredOverload
+    public func error(_ message: AndroidLogMessage) {
+        error(message.text)
+    }
+
+    @_disfavoredOverload
+    public func critical(_ message: AndroidLogMessage) {
+        critical(message.text)
+    }
+
+    @_disfavoredOverload
+    public func fault(_ message: AndroidLogMessage) {
+        fault(message.text)
+    }
+
+    @_disfavoredOverload
+    public func log(level type: OSLogType, _ message: AndroidLogMessage) {
+        log(level: type, message.text)
+    }
+}
+
 //extension OSLog.Category {
 //    public static let dynamicTracing: OSLog.Category
 //    public static let dynamicStackTracing: OSLog.Category

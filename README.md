@@ -52,23 +52,36 @@ import OSLog
 #elseif os(Android)
 import AndroidLogging
 #endif
-    
+
 let logger = Logger(subsystem: "Subsystem", category: "Category")
 
-logger.info("Hello Android logcat!")
+let statusCode = 503
+let userID = "user-123"
+logger.debug("HTTP status \(statusCode)")
+logger.log("Request failed for user \(userID, privacy: .private)")
 ```
+
+On Android, adding `privacy:` to an interpolation opts the message into privacy handling.
+In these messages, numeric and Boolean values are visible by default and other types appear
+as `<private>`. Use `privacy: .public` to show a value or `privacy: .private` to hide it.
+Redacted expressions are skipped before the message is sent to Logcat.
+
+Existing calls with plain strings, including interpolations without a `privacy:` argument, keep
+their existing behavior. `OSLogMessage` remains an alias for `String` on Android. To store a
+privacy-aware message for later, use an explicitly typed `AndroidLogMessage`.
 
 ### Viewing Logs
 
 Android log messages for connected devices and emulators
 can be viewed from the Terminal using the
 [`adb logcat`](https://developer.android.com/tools/logcat) command.
-For example, to view only the log message in the example above, you can run:
+To view the debug and info messages from the example above, run:
 
 ```
-$ adb logcat '*:S' 'Subsystem/Category:I'
+$ adb logcat '*:S' 'Subsystem/Category:D'
 
-10-27 15:53:12.768 22599 22664 I Subsystem/Category: Hello Android logcat!
+D/Subsystem/Category: HTTP status 503
+I/Subsystem/Category: Request failed for user <private>
 ```
 
 [Android Studio](https://developer.android.com/studio/debug/logcat) provides the ability to
