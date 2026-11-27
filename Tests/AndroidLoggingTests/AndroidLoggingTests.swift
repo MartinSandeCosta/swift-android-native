@@ -13,7 +13,7 @@
 //===----------------------------------------------------------------------===//
 
 import Testing
-import AndroidLogging // note: on non-android platforms, this will just export the system OSLog
+@testable import AndroidLogging // On Apple platforms this exposes the system OSLog.
 
 struct AndroidLoggingTests {
     @Test func testOSLogAPI() {
@@ -38,4 +38,67 @@ struct AndroidLoggingTests {
         logger.log(level: OSLogType.error, "Android logger test: ERROR message")
         logger.log(level: OSLogType.fault, "Android logger test: FAULT message")
     }
+
+    @Test func testPrivacyAwareCalls() {
+        let logger = Logger(subsystem: "AndroidLoggingTests", category: "privacy")
+        let userID = "sample-user"
+        let status = 503
+
+        logger.log("Request failed for user \(userID, privacy: .private)")
+        logger.debug("HTTP status \(status)")
+        logger.error("Request failed for user \(userID, privacy: .private)")
+        logger.log(level: .error, "Request failed for user \(userID, privacy: .private)")
+    }
+
+    #if !canImport(os)
+    @Test func testMessageFormatting() {
+        let userID = "sample-user"
+        let status = 503
+        let message: OSLogMessage = "HTTP \(status) for \(userID) (\(userID, privacy: .public))"
+        #expect(message.text == "HTTP 503 for <private> (sample-user)")
+    }
+
+    @Test func testOverloadsApplyPrivacyAndAcceptPreformattedStrings() {
+        let logger = Logger(subsystem: "AndroidLoggingTests", category: "privacy")
+        var descriptions = 0
+        struct Probe: CustomStringConvertible {
+            let describe: () -> String
+
+            var description: String {
+                describe()
+            }
+        }
+        let value = Probe {
+            descriptions += 1
+            return "sample-user"
+        }
+
+        logger.log("User \(value)")
+        logger.debug("User \(value)")
+        logger.error("User \(value, privacy: .private)")
+        logger.log(level: .error, "User \(value)")
+        #expect(descriptions == 0)
+
+        let preformatted = "User \(value)"
+        logger.log(preformatted)
+        logger.log(level: .error, preformatted)
+        let log: (String) -> Void = logger.log
+        log(preformatted)
+        #expect(descriptions == 1)
+    }
+
+    @Test func testExplicitPrivacySkipsEvaluation() {
+        let logger = Logger(subsystem: "AndroidLoggingTests", category: "privacy")
+        var evaluated = false
+        func userID() -> String {
+            evaluated = true
+            return "sample-user"
+        }
+
+        let message: OSLogMessage = "User \(userID(), privacy: .private)"
+        #expect(message.text == "User <private>")
+        logger.log("User \(userID(), privacy: .private)")
+        #expect(!evaluated)
+    }
+    #endif
 }

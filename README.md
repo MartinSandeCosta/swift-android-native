@@ -55,18 +55,26 @@ import AndroidLogging
     
 let logger = Logger(subsystem: "Subsystem", category: "Category")
 
-logger.info("Hello Android logcat!")
+let statusCode = 503
+let userID = "user-123"
+logger.debug("HTTP status \(statusCode)")
+logger.log("Request failed for user \(userID, privacy: .private)")
 ```
+
+On Android, numbers and Booleans are visible by default. Use `privacy: .public` for other values
+that are safe to display. An interpolation marked `privacy: .private` appears as `<private>`
+without evaluating the expression. A preformatted `String` is logged as-is because its
+interpolated fields have already been converted to text.
 
 ### Viewing Logs
 
 Android log messages for connected devices and emulators
 can be viewed from the Terminal using the
 [`adb logcat`](https://developer.android.com/tools/logcat) command.
-For example, to view only the log message in the example above, you can run:
+To view the debug and info messages from the example above, run:
 
 ```
-$ adb logcat '*:S' 'Subsystem/Category:I'
+$ adb logcat '*:S' 'Subsystem/Category:D'
 
 10-27 15:53:12.768 22599 22664 I Subsystem/Category: Hello Android logcat!
 ```

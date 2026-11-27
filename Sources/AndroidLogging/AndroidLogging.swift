@@ -20,8 +20,6 @@ import AndroidNDK
 #if canImport(os)
 @_exported import OSLog
 #else
-public typealias OSLogMessage = String
-
 /// https://developer.android.com/ndk/reference/group/logging
 public struct Logger: @unchecked Sendable {
     public let subsystem: String
@@ -43,7 +41,7 @@ public struct Logger: @unchecked Sendable {
         #if os(Android)
         androidLog(priority: ANDROID_LOG_INFO, message: message)
         #else
-        print("\(logTag) log: \(message)")
+        print("\(logTag) log: \(message.text)")
         #endif
     }
 
@@ -51,7 +49,7 @@ public struct Logger: @unchecked Sendable {
         #if os(Android)
         androidLog(priority: ANDROID_LOG_VERBOSE, message: message)
         #else
-        print("\(logTag) trace: \(message)")
+        print("\(logTag) trace: \(message.text)")
         #endif
     }
 
@@ -59,7 +57,7 @@ public struct Logger: @unchecked Sendable {
         #if os(Android)
         androidLog(priority: ANDROID_LOG_DEBUG, message: message)
         #else
-        print("\(logTag) debug: \(message)")
+        print("\(logTag) debug: \(message.text)")
         #endif
     }
 
@@ -67,7 +65,7 @@ public struct Logger: @unchecked Sendable {
         #if os(Android)
         androidLog(priority: ANDROID_LOG_INFO, message: message)
         #else
-        print("\(logTag) info: \(message)")
+        print("\(logTag) info: \(message.text)")
         #endif
     }
 
@@ -75,7 +73,7 @@ public struct Logger: @unchecked Sendable {
         #if os(Android)
         androidLog(priority: ANDROID_LOG_INFO, message: message)
         #else
-        print("\(logTag) notice: \(message)")
+        print("\(logTag) notice: \(message.text)")
         #endif
     }
 
@@ -83,7 +81,7 @@ public struct Logger: @unchecked Sendable {
         #if os(Android)
         androidLog(priority: ANDROID_LOG_WARN, message: message)
         #else
-        print("\(logTag) warning: \(message)")
+        print("\(logTag) warning: \(message.text)")
         #endif
     }
 
@@ -91,7 +89,7 @@ public struct Logger: @unchecked Sendable {
         #if os(Android)
         androidLog(priority: ANDROID_LOG_ERROR, message: message)
         #else
-        print("\(logTag) error: \(message)")
+        print("\(logTag) error: \(message.text)")
         #endif
     }
 
@@ -99,7 +97,7 @@ public struct Logger: @unchecked Sendable {
         #if os(Android)
         androidLog(priority: ANDROID_LOG_ERROR, message: message)
         #else
-        print("\(logTag) critical: \(message)")
+        print("\(logTag) critical: \(message.text)")
         #endif
     }
 
@@ -107,7 +105,7 @@ public struct Logger: @unchecked Sendable {
         #if os(Android)
         androidLog(priority: ANDROID_LOG_FATAL, message: message)
         #else
-        print("\(logTag) fault: \(message)")
+        print("\(logTag) fault: \(message.text)")
         #endif
     }
 
@@ -124,7 +122,7 @@ public struct Logger: @unchecked Sendable {
 
         androidLog(priority: priority, message: message)
         #else
-        print("\(logTag) log \(type): \(message)")
+        print("\(logTag) log \(type): \(message.text)")
         #endif
     }
 
@@ -135,9 +133,62 @@ public struct Logger: @unchecked Sendable {
     #if os(Android)
     private func androidLog(priority: android_LogPriority, message: OSLogMessage) {
         //swift_android_log(priority, logTag, messagePtr)
-        __android_log_write(Int32(priority.rawValue), logTag, message)
+        __android_log_write(Int32(priority.rawValue), logTag, message.text)
     }
     #endif
+}
+
+// Keep preformatted strings accepted while giving the interpolated message overloads priority.
+extension Logger {
+    @_disfavoredOverload
+    public func log(_ message: some StringProtocol) {
+        log(OSLogMessage(stringLiteral: String(message)))
+    }
+
+    @_disfavoredOverload
+    public func trace(_ message: some StringProtocol) {
+        trace(OSLogMessage(stringLiteral: String(message)))
+    }
+
+    @_disfavoredOverload
+    public func debug(_ message: some StringProtocol) {
+        debug(OSLogMessage(stringLiteral: String(message)))
+    }
+
+    @_disfavoredOverload
+    public func info(_ message: some StringProtocol) {
+        info(OSLogMessage(stringLiteral: String(message)))
+    }
+
+    @_disfavoredOverload
+    public func notice(_ message: some StringProtocol) {
+        notice(OSLogMessage(stringLiteral: String(message)))
+    }
+
+    @_disfavoredOverload
+    public func warning(_ message: some StringProtocol) {
+        warning(OSLogMessage(stringLiteral: String(message)))
+    }
+
+    @_disfavoredOverload
+    public func error(_ message: some StringProtocol) {
+        error(OSLogMessage(stringLiteral: String(message)))
+    }
+
+    @_disfavoredOverload
+    public func critical(_ message: some StringProtocol) {
+        critical(OSLogMessage(stringLiteral: String(message)))
+    }
+
+    @_disfavoredOverload
+    public func fault(_ message: some StringProtocol) {
+        fault(OSLogMessage(stringLiteral: String(message)))
+    }
+
+    @_disfavoredOverload
+    public func log(level type: OSLogType, _ message: some StringProtocol) {
+        log(level: type, OSLogMessage(stringLiteral: String(message)))
+    }
 }
 
 //extension OSLog.Category {
